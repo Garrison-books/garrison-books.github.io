@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GARRISON: The Last City — Step-by-Step Hints</title>
+<meta name="description" content="Step-by-step hints for the GARRISON logic puzzle books.">
+<style>
+:root { --ink: #1d1a16; --paper: #f7f2e7; --card: #fffdf7; --line: #cfc4ad; --mute: #6b6252; --accent: #8a2b16; --glow: #f6dfa4;
+  --serif: "EB Garamond", Garamond, "Palatino Linotype", Palatino, Georgia, "Noto Serif TC", "PMingLiU", serif;
+  --grid: "Noto Sans TC", "Segoe UI", "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", sans-serif }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 19px/1.5 var(--serif) }
+main { max-width: 1040px; margin: 0 auto; padding: 14px 16px 60px }
+header { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 8px }
+h1 { font-size: 24px; letter-spacing: .14em; margin: 0; font-weight: 700 }
+header .sub { color: var(--mute); font-size: 16px; flex: 1 }
+button, select { font: 600 16px/1.2 var(--grid); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-height: 44px; padding: 8px 14px; cursor: pointer }
+button:disabled { opacity: .4; cursor: default }
+button:focus-visible, select:focus-visible, .hit:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px }
+.lang { min-height: 36px; padding: 4px 10px; font-size: 14px }
+.pick { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap }
+.pick select { flex: 1; min-width: 130px }
+@media (max-width: 560px) { .pick #book { flex-basis: 100% } .pick #puz { min-width: 0 } }
+.cols { display: grid; gap: 18px }
+@media (min-width: 820px) { .cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start } }
+.boardbox { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px }
+.board { display: block; width: 100%; height: auto; max-height: 72vh }
+.board text { font-family: var(--grid); text-anchor: middle; dominant-baseline: central }
+.board .gl { font-size: .56px; font-weight: 700 } .board .cl { font-size: .4px } .board .cl.wt { font-weight: 700 }
+.board .fr { font-size: .5px; font-weight: 700; letter-spacing: .08px } .board .en { font-size: .3px; font-weight: 700; fill: #fff }
+.board .nv { font-size: .56px; font-weight: 700; fill: var(--accent) }
+.hit { fill: transparent; cursor: pointer }
+.hl { fill: var(--glow); opacity: .75 } .new { fill: none; stroke: var(--accent); stroke-width: .08 }
+.tick { fill: none; stroke: #3f6b3a; stroke-width: .07; stroke-linecap: round; stroke-linejoin: round }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px }
+.stepno { font: 700 13px var(--grid); letter-spacing: .1em; color: var(--mute); text-transform: uppercase }
+.q { font-size: 22px; font-weight: 600; line-height: 1.35; margin: 4px 0 10px }
+.w { margin: 0 0 10px } .res { margin: 0 0 6px; color: var(--accent); font-weight: 600 }
+.why { font-size: 17px; color: var(--mute); margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line) }
+.why ul { margin: 4px 0 8px; padding-left: 20px } .why b { color: var(--ink) }
+.btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap }
+.main { background: var(--ink); color: #fff; border-color: var(--ink); flex: 1 1 180px }
+.tip { font-size: 16px; color: var(--mute); margin: 10px 2px 0 }
+footer { margin-top: 28px; font-size: 15px; color: var(--mute) }
+</style>
+</head>
+<body>
+<main>
+<header><h1>GARRISON</h1><span class="sub" id="sub"></span><button class="lang" id="lang"></button></header>
+<div class="pick">
+  <select id="book"></select>
+  <button id="prev">‹</button><select id="puz"></select><button id="next">›</button>
+</div>
+<div class="cols">
+  <div><div class="boardbox" id="board"></div><p class="tip" id="tip"></p></div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+</div>
+<footer id="foot"></footer>
+</main>
+<script>
+const T = {
+  en: { sub: 'Step-by-step hints', lang: '中文', books: ['Book One: Hold the Line', 'Book Two: Before the Dawn', 'Book Three: White Rider'],
+    puz: n => 'Puzzle ' + n, tip: 'Already filled some cells on paper? Tap them here first, and the hints will pick up from where you are stuck.',
+    hi: 'Where are you stuck?', intro: 'Each hint first tells you where to look. Only when you ask again does it explain the step and fill in the cells.',
+    hint: 'Give me a hint', why: 'Explain this step', nxt: 'Next hint', back: 'Go back', reset: 'Start over', hintno: n => 'Hint ' + n,
+    cell: (r, c) => 'row ' + r + ', column ' + c, empty: 'empty', colon: ': ', sep: '; ', end: '.', rest: v => 'Why nothing else fits at ', not: 'Not ', dash: ' — ',
+    done: 'The city holds.', donet: 'Every cell is settled. Well fought, my lord.', err: 'The hints could not be loaded. Check your connection and reload the page.',
+    foot: 'Rows are counted from the top and columns from the left. © 2026 C.J. Wu', prev: 'Previous puzzle', next: 'Next puzzle' },
+  zh: { sub: '逐步提示', lang: 'English', books: ['第一本《堅守》', '第二本《黎明之前》', '第三本《白馬騎士》'],
+    puz: n => '第 ' + n + ' 關', tip: '紙上已經填好幾格了？先在這裡點選那些格子，提示就會從你卡住的地方開始。',
+    hi: '卡在哪裡了？', intro: '每個提示會先告訴你該看哪裡。再按一次，才會解釋這一步並填上格子。',
+    hint: '給我提示', why: '解釋這一步', nxt: '下一個提示', back: '回上一步', reset: '重新開始', hintno: n => '提示 ' + n,
+    cell: (r, c) => '第 ' + r + ' 列第 ' + c + ' 欄', empty: '空地', colon: '：', sep: '；', end: '。', rest: v => '為什麼別的都不行：', not: '不是 ', dash: '——',
+    done: '城守住了。', donet: '每一格都確定了。辛苦了，領主。', err: '提示載入失敗，請檢查網路後重新整理。',
+    foot: '列從上往下數，欄從左往右數。© 2026 C.J. Wu', prev: '上一關', next: '下一關' } };
+const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
+const clamp = (v, a, b, d) => { v = parseInt(v, 10); return v >= a && v <= b ? v : d; };
+let lang = qs.get('lang') === 'zh' ? 'zh' : 'en', book = clamp(qs.get('b'), 1, 3, 1), puz = clamp(qs.get('p'), 1, 48, 1);
+let data = null, st, loadNo = 0;
+const key = () => 'garrison-' + book + '-' + puz;
+const save = () => { try { localStorage.setItem(key(), JSON.stringify(st)); } catch (e) {} };
+function restore() {
+  st = { mine: [], shown: [], open: false };       // mine＝自己填好的格子；shown＝已解釋的步驟；open＝目前提示的「看哪裡」已打開
+  try { const o = JSON.parse(localStorage.getItem(key())); if (o && Array.isArray(o.mine) && Array.isArray(o.shown)) st = o; } catch (e) {}
+}
+const id = (r, c) => r + '_' + c;
+function known() { const k = new Set(st.mine), P = data[puz - 1]; st.shown.forEach(i => P.s[i].c.forEach(x => k.add(id(x[0], x[1])))); return k; }
+function nextStep() { const k = known(); return data[puz - 1].s.findIndex((s, i) => !st.shown.includes(i) && s.c.some(x => !k.has(id(x[0], x[1])))); }
+
+function load() {
+  const no = ++loadNo, s = document.createElement('script');
+  data = null; $('panel').textContent = '…'; $('board').textContent = '';
+  s.src = 'data/book' + book + '_' + lang + '.js';
+  s.onload = () => { s.remove(); if (no !== loadNo) return; data = window.GARRISON; open(); };
+  s.onerror = () => { s.remove(); if (no === loadNo) $('panel').textContent = T[lang].err; };
+  document.head.appendChild(s);
+}
+function chrome() {
+  const t = T[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  $('sub').textContent = t.sub; $('lang').textContent = t.lang; $('tip').textContent = t.tip; $('foot').textContent = t.foot;
+  $('prev').setAttribute('aria-label', t.prev); $('next').setAttribute('aria-label', t.next);
+  $('book').setAttribute('aria-label', 'Book'); $('puz').setAttribute('aria-label', 'Puzzle');
+  $('book').innerHTML = t.books.map((b, i) => '<option value="' + (i + 1) + '">' + b + '</option>').join('');
+  $('puz').innerHTML = Array.from({ length: 48 }, (_, i) => '<option value="' + (i + 1) + '">' + t.puz(i + 1) + '</option>').join('');
+  $('book').value = book; $('puz').value = puz; $('prev').disabled = puz === 1; $('next').disabled = puz === 48;
+  try { history.replaceState(null, '', '?b=' + book + '&p=' + puz + (lang === 'zh' ? '&lang=zh' : '')); } catch (e) {}
+}
+function open() { restore(); chrome(); $('board').innerHTML = data[puz - 1].svg; draw(); }
+
+function draw() {
+  const P = data[puz - 1], t = T[lang], svg = $('board').querySelector('svg'), frame = svg.querySelector('rect[fill="none"]');
+  const ox = +frame.getAttribute('x'), oy = +frame.getAttribute('y'), given = new Set(P.g.map(x => id(x[0], x[1])));
+  svg.querySelectorAll('.lay').forEach(e => e.remove());
+  const under = [], over = [], ns = 'http://www.w3.org/2000/svg';
+  const box = (r, c, cls, ex) => '<rect class="' + cls + '" x="' + (ox + c) + '" y="' + (oy + r) + '" width="1" height="1" ' + (ex || '') + '/>';
+  const mine = new Set(st.mine), cur = nextStep(), last = st.shown[st.shown.length - 1];
+  const focus = st.open ? cur : last;
+  if (focus >= 0 && focus !== undefined) P.s[focus].h.forEach(h => under.push(box(h[0], h[1], 'hl')));
+  const val = new Map(); st.shown.forEach(i => P.s[i].c.forEach(x => { if (!mine.has(id(x[0], x[1]))) val.set(id(x[0], x[1]), [x[2], i]); }));
+  P.s.forEach(s => s.c.forEach(x => {
+    const k = id(x[0], x[1]), X = ox + x[1], Y = oy + x[0], v = val.get(k);
+    if (v) {
+      over.push(v[0] ? '<text class="nv" x="' + (X + .5) + '" y="' + (Y + .53) + '">' + v[0] + '</text>' : '<circle cx="' + (X + .5) + '" cy="' + (Y + .5) + '" r=".08" fill="#8a2b16"/>');
+      if (!st.open && v[1] === last) over.push('<rect class="new" x="' + (X + .06) + '" y="' + (Y + .06) + '" width=".88" height=".88"/>');
+    } else {
+      if (mine.has(k)) over.push('<polyline class="tick" points="' + [[.3, .52], [.45, .67], [.72, .34]].map(q => (X + q[0]) + ',' + (Y + q[1])).join(' ') + '"/>');
+      over.push(box(x[0], x[1], 'hit', 'data-k="' + k + '" tabindex="0" role="checkbox" aria-checked="' + mine.has(k) + '" aria-label="' + t.cell(x[0] + 1, x[1] + 1) + '"'));
+    }
+  }));
+  const g1 = document.createElementNS(ns, 'g'), g2 = document.createElementNS(ns, 'g');
+  g1.setAttribute('class', 'lay'); g2.setAttribute('class', 'lay'); g1.innerHTML = under.join(''); g2.innerHTML = over.join('');
+  svg.prepend(g1); svg.append(g2);
+  panel(P, t, cur, last);
+}
+function panel(P, t, cur, last) {
+  let h = '';
+  const why = i => { const s = P.s[i], mine = new Set(st.mine), cs = s.c.filter(x => !mine.has(id(x[0], x[1])));
+    let o = '<p class="w">' + s.w + '</p><p class="res">' + cs.map(x => t.cell(x[0] + 1, x[1] + 1) + ' → ' + (x[2] || t.empty)).join(t.sep) + t.end + '</p>';
+    const ex = cs.filter(x => x[3].length);
+    if (ex.length) o += '<div class="why">' + ex.map(x => t.rest() + '<b>' + t.cell(x[0] + 1, x[1] + 1) + '</b><ul>' + x[3].map(e => '<li><b>' + t.not + e[0] + '</b>' + t.dash + e[1] + '</li>').join('') + '</ul>').join('') + '</div>';
+    return o; };
+  const n = st.shown.length;
+  if (st.open && cur >= 0) h = '<div class="stepno">' + t.hintno(n + 1) + '</div><p class="q">' + P.s[cur].q + '</p>';
+  else if (n) h = '<div class="stepno">' + t.hintno(n) + '</div><p class="q">' + P.s[last].q + '</p>' + why(last);
+  else if (cur >= 0) h = '<p class="q">' + t.hi + '</p><p class="w">' + t.intro + '</p>';
+  if (cur < 0) h += '<p class="q">' + t.done + '</p><p class="w">' + t.donet + '</p>';
+  h += '<div class="btns">';
+  if (cur >= 0) h += '<button class="main" data-a="go">' + (st.open ? t.why : n ? t.nxt : t.hint) + '</button>';
+  if (n || st.open) h += '<button data-a="back">' + t.back + '</button>';
+  if (n || st.open || st.mine.length) h += '<button data-a="reset">' + t.reset + '</button>';
+  $('panel').innerHTML = h + '</div>';
+}
+$('panel').onclick = e => {
+  const b = e.target.closest('button'); if (!b || !data) return;
+  if (b.dataset.a === 'go') { const c = nextStep(); if (st.open) { st.shown.push(c); st.open = false; } else st.open = true; }
+  if (b.dataset.a === 'back') { if (st.open) st.open = false; else { st.shown.pop(); st.open = true; } }
+  if (b.dataset.a === 'reset') st = { mine: [], shown: [], open: false };
+  save(); draw(); const m = $('panel').querySelector('button'); if (m) m.focus({ preventScroll: true });
+};
+function tap(k) { const i = st.mine.indexOf(k); i < 0 ? st.mine.push(k) : st.mine.splice(i, 1); st.open = false; save(); draw(); }
+$('board').onclick = e => { if (e.target.dataset.k) tap(e.target.dataset.k); };
+$('board').onkeydown = e => { const k = e.target.dataset.k; if (k && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); tap(k); const q = $('board').querySelector('[data-k="' + k + '"]'); if (q) q.focus(); } };
+$('lang').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; chrome(); load(); };
+$('book').onchange = e => { book = +e.target.value; puz = 1; chrome(); load(); };
+const go = n => { puz = n; chrome(); if (data) open(); };
+$('puz').onchange = e => go(+e.target.value); $('prev').onclick = () => go(puz - 1); $('next').onclick = () => go(puz + 1);
+chrome(); load();
+</script>
+</body>
+</html>
