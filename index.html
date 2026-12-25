@@ -17,7 +17,7 @@ h1 { font-size: 24px; letter-spacing: .14em; margin: 0; font-weight: 700 }
 header .sub { color: var(--mute); font-size: 16px; flex: 1 }
 button, select { font: 600 16px/1.2 var(--grid); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-height: 44px; padding: 8px 14px; cursor: pointer }
 button:disabled { opacity: .4; cursor: default }
-button:focus-visible, select:focus-visible, .hit:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px }
+button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px }
 .lang { min-height: 36px; padding: 4px 10px; font-size: 14px }
 .pick { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap }
 .pick select { flex: 1; min-width: 130px }
@@ -30,7 +30,9 @@ button:focus-visible, select:focus-visible, .hit:focus-visible { outline: 3px so
 .board .gl { font-size: .56px; font-weight: 700 } .board .cl { font-size: .4px } .board .cl.wt { font-weight: 700 }
 .board .fr { font-size: .5px; font-weight: 700; letter-spacing: .08px } .board .en { font-size: .3px; font-weight: 700; fill: #fff }
 .board .nv { font-size: .56px; font-weight: 700; fill: var(--accent) }
-.hit { fill: transparent; cursor: pointer }
+/* 盤面的 1 單位＝一格，外框寬度會跟著放大，所以格子不能用 outline，改用格內細線 */
+.hit { fill: transparent; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+.hit:focus-visible { stroke: var(--accent); stroke-width: .08 }
 .hl { fill: var(--glow); opacity: .75 } .new { fill: none; stroke: var(--accent); stroke-width: .08 }
 .tick { fill: none; stroke: #3f6b3a; stroke-width: .07; stroke-linecap: round; stroke-linejoin: round }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px }
@@ -160,6 +162,7 @@ $('panel').onclick = e => {
   save(); draw(); const m = $('panel').querySelector('button'); if (m) m.focus({ preventScroll: true });
 };
 function tap(k) { const i = st.mine.indexOf(k); i < 0 ? st.mine.push(k) : st.mine.splice(i, 1); st.open = false; save(); draw(); }
+$('board').onmousedown = e => { if (e.target.dataset.k) e.preventDefault(); };      // 用滑鼠或手指點時不搶焦點，鍵盤操作不受影響
 $('board').onclick = e => { if (e.target.dataset.k) tap(e.target.dataset.k); };
 $('board').onkeydown = e => { const k = e.target.dataset.k; if (k && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); tap(k); const q = $('board').querySelector('[data-k="' + k + '"]'); if (q) q.focus(); } };
 $('lang').onclick = () => { lang = lang === 'en' ? 'zh' : 'en'; chrome(); load(); };
